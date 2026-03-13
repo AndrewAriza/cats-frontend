@@ -1,0 +1,36 @@
+<div class="flex min-h-[calc(100vh-3.5rem)] items-center justify-center py-10">
+  @if (user(); as u) {
+    <div class="w-full max-w-md text-center" hlmCard>
+      <div hlmCardHeader class="items-center">
+        <div class="mx-auto mb-2 flex h-20 w-20 items-center justify-center rounded-full bg-primary text-2xl font-bold text-primary-foreground">
+          {{ u.name.charAt(0).toUpperCase() }}{{ u.lastName.charAt(0).toUpperCase() }}
+        </div>
+        <h1 hlmCardTitle>{{ u.name }} {{ u.lastName }}</h1>
+        <p hlmCardDescription>{{ u.email }}</p>
+      </div>
+
+      <div hlmCardContent class="space-y-4">
+        <div class="rounded-lg bg-muted p-4 text-left">
+          @for (item of [
+            { label: 'User ID',   value: u._id ?? '—'              },
+            { label: 'Full Name', value: u.name + ' ' + u.lastName },
+            { label: 'Email',     value: u.email                   }
+          ]; track item.label) {
+            <div class="flex items-center justify-between border-b border-border py-2 last:border-0">
+              <span class="text-sm text-muted-foreground">{{ item.label }}</span>
+              <span class="text-sm font-medium">{{ item.value }}</span>
+            </div>
+          }
+        </div>
+
+        <div class="flex justify-center">
+          <span hlmBadge variant="success">✓ Authenticated User</span>
+        </div>
+      </div>
+
+      <div hlmCardFooter class="justify-center">
+        <button hlmBtn variant="outline" (click)="logout()">Logout</button>
+      </div>
+    </div>
+  }
+</div>

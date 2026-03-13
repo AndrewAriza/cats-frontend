@@ -1,0 +1,36 @@
+<header class="sticky top-0 z-50 w-full border-b border-border bg-background shadow-sm">
+  <div class="container mx-auto flex h-14 max-w-screen-xl items-center gap-6 px-4">
+    <a routerLink="/breeds" class="text-lg font-bold tracking-tight">Cats</a>
+
+    <nav class="flex items-center gap-4 text-sm">
+      <a
+        routerLink="/breeds"
+        routerLinkActive="text-foreground font-medium"
+        class="text-muted-foreground transition-colors hover:text-foreground"
+      >Breeds</a>
+    </nav>
+
+    <div class="ml-auto flex items-center gap-2">
+      @if (authService.isLoggedIn()) {
+        <a routerLink="/profile">
+          <button hlmBtn variant="ghost" size="sm">
+            {{ authService.currentUser()?.name }}
+          </button>
+        </a>
+      } @else {
+        <a routerLink="/auth/login">
+          <button hlmBtn variant="ghost" size="sm">Login</button>
+        </a>
+        <a routerLink="/auth/register">
+          <button hlmBtn size="sm">Register</button>
+        </a>
+      }
+    </div>
+  </div>
+</header>
+
+<main class="container mx-auto max-w-screen-xl px-4 py-6">
+  <router-outlet />
+</main>
+
+<hlm-toaster richColors position="top-right" />

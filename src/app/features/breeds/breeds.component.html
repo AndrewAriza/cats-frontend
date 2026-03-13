@@ -1,0 +1,202 @@
+<div class="space-y-6">
+  <h1 class="text-center text-3xl font-bold tracking-tight">Cat Breeds Explorer</h1>
+
+  @if (error()) {
+    <div hlmAlert variant="destructive">
+      <p hlmAlertTitle>Error</p>
+      <p hlmAlertDescription>{{ error() }}</p>
+    </div>
+  }
+
+  <!-- Search bar -->
+  <div class="flex gap-2">
+    <div class="relative flex-1">
+      <svg
+        class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+        xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+      >
+        <circle cx="11" cy="11" r="8"/>
+        <path d="m21 21-4.35-4.35"/>
+      </svg>
+      <input
+        hlmInput
+        class="pl-9"
+        type="text"
+        placeholder="Search breeds…"
+        [value]="searchQuery()"
+        (input)="onSearchInput($any($event.target).value)"
+        (keydown.enter)="onSearchSubmit()"
+      />
+    </div>
+    <button hlmBtn (click)="onSearchSubmit()">Search</button>
+  </div>
+
+  <!-- Breed selector -->
+  <div class="space-y-1.5">
+    <label hlmLabel>Select a breed:</label>
+    <hlm-select
+      [items]="breedItems()"
+      placeholder="-- Choose a breed --"
+      [value]="selectedBreedId()"
+      (valueChange)="onBreedSelect($event)"
+    />
+  </div>
+
+  <!-- Breed detail + carousel -->
+  @if (selectedBreed(); as breed) {
+    <div hlmCard>
+      <div hlmCardContent class="grid grid-cols-1 gap-6 pt-6 md:grid-cols-2">
+        <!-- Breed info -->
+        <div class="space-y-4">
+          <div>
+            <h2 class="text-xl font-bold">{{ breed.name }}</h2>
+            <p class="text-sm text-muted-foreground">
+              <strong>Origin:</strong> {{ breed.origin }}
+            </p>
+          </div>
+
+          <p class="text-sm leading-relaxed text-foreground/80">{{ breed.description }}</p>
+
+          <!-- Stats -->
+          <div class="space-y-2">
+            @for (stat of [
+              { label: 'Adaptability',   value: breed.adaptability },
+              { label: 'Affection',      value: breed.affection_level },
+              { label: 'Energy',         value: breed.energy_level },
+              { label: 'Intelligence',   value: breed.intelligence },
+              { label: 'Child Friendly', value: breed.child_friendly }
+            ]; track stat.label) {
+              <div class="flex items-center gap-3">
+                <span class="w-32 text-xs text-muted-foreground">{{ stat.label }}</span>
+                <div class="flex gap-1">
+                  @for (d of dots(); track d) {
+                    <lucide-angular
+                      [img]="catIcon"
+                      class="h-4 w-4 transition-colors"
+                      [class]="d <= stat.value ? 'text-primary' : 'text-muted-foreground opacity-25'"
+                      [strokeWidth]="1.5"
+                      [absoluteStrokeWidth]="true"
+                    />
+                  }
+                </div>
+              </div>
+            }
+          </div>
+
+          <!-- Meta -->
+          <div class="flex flex-wrap gap-4 text-sm text-muted-foreground">
+            <span><strong class="text-foreground">Life span:</strong> {{ breed.life_span }} yrs</span>
+            <span><strong class="text-foreground">Weight:</strong> {{ breed.weight.metric }} kg</span>
+            @if (breed.wikipedia_url) {
+              <a
+                [href]="breed.wikipedia_url"
+                target="_blank"
+                class="text-primary underline-offset-4 hover:underline"
+              >Wikipedia</a>
+            }
+          </div>
+        </div>
+
+        <!-- Carousel -->
+        <div class="flex flex-col items-center justify-center gap-3">
+          @if (loadingImgs()) {
+            <p class="text-sm text-muted-foreground">Loading images…</p>
+          } @else if (currentImage()) {
+            <img
+              [src]="currentImage()!.url"
+              [alt]="breed.name"
+              class="w-full max-h-72 rounded-lg object-cover shadow-sm"
+            />
+            <div class="flex items-center gap-4">
+              <button
+                hlmBtn
+                variant="outline"
+                size="icon"
+                (click)="prevImg()"
+                [disabled]="!hasPrev()"
+              >&lsaquo;</button>
+              <span class="text-sm text-muted-foreground">{{ imgCounter() }}</span>
+              <button
+                hlmBtn
+                variant="outline"
+                size="icon"
+                (click)="nextImg()"
+                [disabled]="!hasNext()"
+              >&rsaquo;</button>
+            </div>
+          } @else {
+            <p class="text-sm text-muted-foreground">No images available</p>
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- All breeds table -->
+  <div class="space-y-3">
+    <h2 class="text-xl font-semibold">All Breeds</h2>
+
+    @if (loading()) {
+      <p class="py-8 text-center text-sm text-muted-foreground">Loading breeds…</p>
+    } @else {
+      <div class="overflow-x-auto rounded-lg border border-border">
+        <table class="w-full border-collapse bg-card text-sm">
+          <thead>
+            <tr class="bg-primary text-primary-foreground">
+              <th class="px-4 py-3 text-left font-medium">Name</th>
+              <th class="px-4 py-3 text-left font-medium">Origin</th>
+              <th class="px-4 py-3 text-left font-medium whitespace-nowrap">Life Span</th>
+              <th class="px-4 py-3 text-left font-medium">Temperament</th>
+              <th class="px-4 py-3 text-left font-medium">Energy</th>
+              <th class="px-4 py-3 text-left font-medium">Intelligence</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (breed of filteredBreeds(); track breed.id) {
+              <tr
+                class="cursor-pointer border-b border-border transition-colors hover:bg-accent"
+                (click)="onBreedSelect(breed.id)"
+              >
+                <td class="px-4 py-2.5 font-medium">{{ breed.name }}</td>
+                <td class="px-4 py-2.5 text-muted-foreground">{{ breed.origin }}</td>
+                <td class="px-4 py-2.5 text-muted-foreground whitespace-nowrap">{{ breed.life_span }} yrs</td>
+                <td class="max-w-[200px] truncate px-4 py-2.5 text-muted-foreground">{{ breed.temperament }}</td>
+                <td class="px-4 py-2.5">
+                  <div class="flex gap-0.5">
+                    @for (d of dots(); track d) {
+                      <lucide-angular
+                        [img]="catIcon"
+                        class="h-3 w-3 transition-colors"
+                        [class]="d <= breed.energy_level ? 'text-primary' : 'text-muted-foreground opacity-25'"
+                        [strokeWidth]="1.5"
+                        [absoluteStrokeWidth]="true"
+                      />
+                    }
+                  </div>
+                </td>
+                <td class="px-4 py-2.5">
+                  <div class="flex gap-0.5">
+                    @for (d of dots(); track d) {
+                      <lucide-angular
+                        [img]="catIcon"
+                        class="h-3 w-3 transition-colors"
+                        [class]="d <= breed.intelligence ? 'text-primary' : 'text-muted-foreground opacity-25'"
+                        [strokeWidth]="1.5"
+                        [absoluteStrokeWidth]="true"
+                      />
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="py-8 text-center text-muted-foreground">No breeds found</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
